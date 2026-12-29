@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -16,8 +15,6 @@
 </head>
 
 <body>
-
-    <!-- NAVIGATION -->
     <header class="navbar">
         <a href="#" class="logo">
             <span class="logo-icon">B</span>
@@ -33,19 +30,16 @@
 
         <div class="nav-actions">
             <button class="language-btn" id="languageBtn">FR / EN</button>
+            <button class="admin-nav-btn" id="adminBtn" hidden>⚙ Admin</button>
             <button class="login-btn" id="loginBtn" data-i18n="login">Connexion</button>
             <button class="signup-btn" id="signupBtn" data-i18n="signup">S'inscrire</button>
         </div>
 
-        <button class="mobile-menu" id="mobileMenu" aria-label="Ouvrir le menu">
-            ☰
-        </button>
+        <button class="mobile-menu" id="mobileMenu" aria-label="Ouvrir le menu">☰</button>
     </header>
 
-    <!-- HERO -->
     <main>
         <section class="hero" id="home">
-
             <div class="hero-content">
                 <div class="status">
                     <span class="status-dot"></span>
@@ -64,26 +58,19 @@
                 </p>
 
                 <div class="hero-buttons">
-                    <a href="#values" class="primary-btn" data-i18n="explore">
-                        Explorer les values →
-                    </a>
-
-                    <a href="#trading" class="secondary-btn" data-i18n="trading-btn">
-                        Voir les offres
-                    </a>
+                    <a href="#values" class="primary-btn" data-i18n="explore">Explorer les values →</a>
+                    <a href="#trading" class="secondary-btn" data-i18n="trading-btn">Voir les offres</a>
                 </div>
 
                 <div class="hero-stats">
                     <div>
-                        <h3>--</h3>
+                        <h3 id="fruitCount">--</h3>
                         <span data-i18n="stat-fruits">Fruits répertoriés</span>
                     </div>
-
                     <div>
                         <h3>--</h3>
                         <span data-i18n="stat-offers">Offres disponibles</span>
                     </div>
-
                     <div>
                         <h3>--</h3>
                         <span data-i18n="stat-users">Membres</span>
@@ -93,7 +80,6 @@
 
             <div class="hero-visual">
                 <div class="glow"></div>
-
                 <div class="floating-card card-top">
                     <span class="card-icon">💎</span>
                     <div>
@@ -103,9 +89,7 @@
                 </div>
 
                 <div class="fruit-display">
-                    <div class="fruit-circle">
-                        <span>🍇</span>
-                    </div>
+                    <div class="fruit-circle"><span>🍇</span></div>
                     <h2>BLOX VALUES</h2>
                     <p>TRADE • COMPARE • DISCOVER</p>
                 </div>
@@ -118,57 +102,30 @@
                     </div>
                 </div>
             </div>
-
         </section>
 
-        <!-- VALUES -->
-        
         <section class="section" id="values">
-        
             <div class="section-heading">
                 <div>
                     <span class="section-tag">DATABASE</span>
-                    <h2 data-i18n="values-title">Popular Values</h2>
+                    <h2 data-i18n="values-title">Values populaires</h2>
                     <p data-i18n="values-description">
                         Consulte les valeurs des fruits les plus populaires.
                     </p>
                 </div>
-        
-                <a href="#values" class="view-all" data-i18n="view-all">
-                    Voir tout →
-                </a>
+                <a href="#values" class="view-all" data-i18n="view-all">Voir tout →</a>
             </div>
-        
-            <div class="value-controls">
-                <span class="value-mode-label">Value Type</span>
-        
-                <div class="value-mode-switch" id="valueModeSwitch">
-                    <button class="mode-btn active" data-mode="physical">
-                        Physical
-                    </button>
-        
-                    <button class="mode-btn" data-mode="perm">
-                        Permanent
-                    </button>
-                </div>
-            </div>
-        
+
             <div class="fruit-grid" id="fruitGrid">
-        
-                <div class="values-loading">
-                    Chargement des valeurs...
-                </div>
-        
+                <div class="values-loading">Chargement des valeurs...</div>
             </div>
-        
         </section>
 
-        <!-- TRADING -->
         <section class="section trading-section" id="trading">
             <div class="section-heading">
                 <div>
                     <span class="section-tag">COMMUNITY</span>
-                    <h2 data-i18n="trading-title">Trading Offers</h2>
+                    <h2 data-i18n="trading-title">Offres de trading</h2>
                     <p data-i18n="trading-description">
                         Découvre les offres proposées par la communauté.
                     </p>
@@ -184,19 +141,16 @@
             </div>
         </section>
 
-        <!-- ABOUT -->
         <section class="section about-section" id="about">
             <span class="section-tag">ABOUT US</span>
-            <h2 data-i18n="about-title">Everything about Blox Fruits trading.</h2>
+            <h2 data-i18n="about-title">Tout sur le trading Blox Fruits.</h2>
             <p data-i18n="about-description">
                 Blox Values est une plateforme communautaire dédiée aux values,
                 aux échanges et à la découverte des fruits de Blox Fruits.
             </p>
         </section>
-
     </main>
 
-    <!-- FOOTER -->
     <footer>
         <a href="#" class="logo">
             <span class="logo-icon">B</span>
