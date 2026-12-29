@@ -1,12 +1,12 @@
 
 /* ==========================================
-   BLOX VALUES - SUPABASE + AUTHENTICATION
+   BLOX VALUES - SUPABASE + AUTH + VALUES
 ========================================== */
 
 // 1. SUPABASE CONFIGURATION
 
 const SUPABASE_URL = "https://gmluauabowywwsgzlayu.supabase.co";
-const SUPABASE_KEY = "sb_publishable_z-pzPqcBOz_vJYf81e7MgQ__YHB_2XY";
+const SUPABASE_KEY = "COLLE_TA_CLE_PUBLISHABLE_ICI";
 
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
@@ -39,7 +39,14 @@ const translations = {
         "no-offers": "Aucune offre pour le moment",
         "offers-description": "Les offres apparaîtront ici dès que la communauté commencera à publier.",
         "about-title": "Tout sur le trading Blox Fruits.",
-        "about-description": "Blox Values est une plateforme communautaire dédiée aux values, aux échanges et à la découverte des fruits de Blox Fruits."
+        "about-description": "Blox Values est une plateforme communautaire dédiée aux values, aux échanges et à la découverte des fruits de Blox Fruits.",
+        "physical": "Physical",
+        "permanent": "Permanent",
+        "loading": "Chargement des valeurs...",
+        "no-fruits": "Aucun fruit disponible pour le moment.",
+        "load-error": "Impossible de charger les valeurs. Réessaie plus tard.",
+        "trading-value": "Trading Value",
+        "beli-value": "Beli"
     },
 
     en: {
@@ -63,9 +70,20 @@ const translations = {
         "no-offers": "No offers yet",
         "offers-description": "Offers will appear here once the community starts posting.",
         "about-title": "Everything about Blox Fruits trading.",
-        "about-description": "Blox Values is a community platform dedicated to values, trading and discovering Blox Fruits."
+        "about-description": "Blox Values is a community platform dedicated to values, trading and discovering Blox Fruits.",
+        "physical": "Physical",
+        "permanent": "Permanent",
+        "loading": "Loading values...",
+        "no-fruits": "No fruits available yet.",
+        "load-error": "Unable to load values. Please try again later.",
+        "trading-value": "Trading Value",
+        "beli-value": "Beli"
     }
 };
+
+function translate(key) {
+    return translations[currentLanguage][key] || key;
+}
 
 function changeLanguage() {
     currentLanguage = currentLanguage === "fr" ? "en" : "fr";
@@ -86,9 +104,243 @@ function changeLanguage() {
     if (button) {
         button.textContent = currentLanguage === "fr" ? "FR / EN" : "EN / FR";
     }
+
+    renderFruits();
 }
 
-// 3. AUTHENTICATION WINDOW
+// 3. FRUIT VALUES SYSTEM
+
+let currentValueMode = "physical";
+let fruits = [];
+
+const fruitEmojis = {
+    "dragon": "🐉",
+    "kitsune": "🦊",
+    "mammoth": "🦣",
+    "t-rex": "🦖",
+    "trex": "🦖",
+    "leopard": "🐆",
+    "dough": "🍩",
+    "buddha": "🧘",
+    "venom": "🐍",
+    "spirit": "👻",
+    "control": "🎮",
+    "shadow": "🌑",
+    "rumble": "⚡",
+    "portal": "🌀",
+    "phoenix": "🔥",
+    "gravity": "🌌",
+    "blizzard": "❄️",
+    "sound": "🎵",
+    "pain": "💥",
+    "spider": "🕷️",
+    "love": "❤️",
+    "quake": "🌍",
+    "magma": "🌋",
+    "light": "✨",
+    "ice": "🧊",
+    "flame": "🔥",
+    "dark": "🌑",
+    "sand": "🏜️",
+    "rubber": "🎈",
+    "ghost": "👻",
+    "diamond": "💎",
+    "barrier": "🛡️",
+    "eagle": "🦅",
+    "creation": "🌱",
+    "gas": "☁️",
+    "yeti": "❄️",
+    "meme": "😂"
+};
+
+function getFruitEmoji(name) {
+    const key = String(name || "").toLowerCase().trim();
+    return fruitEmojis[key] || "🍈";
+}
+
+function formatValue(value) {
+    const number = Number(value) || 0;
+
+    if (number >= 1e12) {
+        return (number / 1e12).toFixed(2).replace(/\.?0+$/, "") + "T";
+    }
+
+    if (number >= 1e9) {
+        return (number / 1e9).toFixed(2).replace(/\.?0+$/, "") + "B";
+    }
+
+    if (number >= 1e6) {
+        return (number / 1e6).toFixed(2).replace(/\.?0+$/, "") + "M";
+    }
+
+    if (number >= 1e3) {
+        return (number / 1e3).toFixed(2).replace(/\.?0+$/, "") + "K";
+    }
+
+    return number.toLocaleString("en-US");
+}
+
+function getRarityClass(rarity) {
+    const value = String(rarity || "common").toLowerCase();
+
+    if (value.includes("mythical")) return "mythical";
+    if (value.includes("legendary")) return "legendary";
+    if (value.includes("rare")) return "rare";
+    if (value.includes("uncommon")) return "uncommon";
+
+    return "common";
+}
+
+function createFruitCard(fruit) {
+    const card = document.createElement("article");
+    card.className = "fruit-card";
+
+    const imageContainer = document.createElement("div");
+    imageContainer.className = "fruit-image";
+
+    if (fruit.image_url) {
+        const image = document.createElement("img");
+        image.src = fruit.image_url;
+        image.alt = fruit.name || "Fruit";
+        image.loading = "lazy";
+        image.onerror = () => {
+            image.replaceWith(document.createTextNode(getFruitEmoji(fruit.name)));
+        };
+        imageContainer.appendChild(image);
+    } else {
+        imageContainer.textContent = getFruitEmoji(fruit.name);
+    }
+
+    const name = document.createElement("h3");
+    name.textContent = fruit.name || "Unknown";
+
+    const rarity = document.createElement("span");
+    rarity.className = "rarity " + getRarityClass(fruit.rarity);
+    rarity.textContent = fruit.rarity || "Common";
+
+    const valueContainer = document.createElement("div");
+    valueContainer.className = "fruit-value";
+
+    const valueLabel = document.createElement("span");
+    valueLabel.textContent = translate("trading-value");
+
+    const tradingValue = document.createElement("strong");
+
+    const beliValue = document.createElement("small");
+    beliValue.className = "fruit-beli";
+
+    const isPermanent = currentValueMode === "perm";
+
+    const tradingNumber = isPermanent
+        ? fruit.perm_value
+        : fruit.physical_value;
+
+    const beliNumber = isPermanent
+        ? fruit.perm_beli
+        : fruit.physical_beli;
+
+    tradingValue.textContent = formatValue(tradingNumber);
+    beliValue.textContent = translate("beli-value") + ": " + formatValue(beliNumber);
+
+    valueContainer.appendChild(valueLabel);
+    valueContainer.appendChild(tradingValue);
+    valueContainer.appendChild(beliValue);
+
+    card.appendChild(imageContainer);
+    card.appendChild(name);
+    card.appendChild(rarity);
+    card.appendChild(valueContainer);
+
+    return card;
+}
+
+function renderFruits() {
+    const grid = document.getElementById("fruitGrid");
+
+    if (!grid) return;
+
+    grid.innerHTML = "";
+
+    if (fruits.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "values-loading";
+        empty.textContent = translate("no-fruits");
+        grid.appendChild(empty);
+        return;
+    }
+
+    const sortedFruits = [...fruits].sort((a, b) => {
+        const aValue = Number(
+            currentValueMode === "perm" ? a.perm_value : a.physical_value
+        ) || 0;
+
+        const bValue = Number(
+            currentValueMode === "perm" ? b.perm_value : b.physical_value
+        ) || 0;
+
+        return bValue - aValue;
+    });
+
+    sortedFruits.forEach(fruit => {
+        grid.appendChild(createFruitCard(fruit));
+    });
+}
+
+async function loadFruits() {
+    const grid = document.getElementById("fruitGrid");
+
+    if (grid) {
+        grid.innerHTML = `<div class="values-loading">${translate("loading")}</div>`;
+    }
+
+    const { data, error } = await supabaseClient
+        .from("fruits")
+        .select("*");
+
+    if (error) {
+        console.error("Fruit loading error:", error);
+
+        if (grid) {
+            grid.innerHTML = "";
+            const message = document.createElement("div");
+            message.className = "values-loading";
+            message.textContent = translate("load-error");
+            grid.appendChild(message);
+        }
+
+        return;
+    }
+
+    fruits = data || [];
+    renderFruits();
+
+    console.log("Fruits loaded:", fruits.length);
+}
+
+function setupValueModeSwitch() {
+    const buttons = document.querySelectorAll(".mode-btn");
+
+    buttons.forEach(button => {
+        button.addEventListener("click", () => {
+            const mode = button.dataset.mode;
+
+            if (mode !== "physical" && mode !== "perm") return;
+
+            currentValueMode = mode;
+
+            buttons.forEach(otherButton => {
+                otherButton.classList.toggle(
+                    "active",
+                    otherButton.dataset.mode === mode
+                );
+            });
+
+            renderFruits();
+        });
+    });
+}
+
+// 4. AUTHENTICATION WINDOW
 
 let authModal;
 let authMode = "login";
@@ -213,7 +465,8 @@ function createAuthModal() {
 
     document.body.appendChild(authModal);
 
-    document.getElementById("closeAuth").addEventListener("click", closeAuthModal);
+    document.getElementById("closeAuth")
+        .addEventListener("click", closeAuthModal);
 
     authModal.addEventListener("click", event => {
         if (event.target === authModal) closeAuthModal();
@@ -224,7 +477,8 @@ function createAuthModal() {
         updateAuthModal();
     });
 
-    document.getElementById("authForm").addEventListener("submit", handleAuth);
+    document.getElementById("authForm")
+        .addEventListener("submit", handleAuth);
 }
 
 function openAuthModal(mode) {
@@ -270,7 +524,7 @@ function updateAuthModal() {
     document.getElementById("authStatus").textContent = "";
 }
 
-// 4. SIGN UP AND LOGIN
+// 5. SIGN UP AND LOGIN
 
 async function handleAuth(event) {
     event.preventDefault();
@@ -334,7 +588,7 @@ async function handleAuth(event) {
     }
 }
 
-// 5. ACCOUNT BUTTONS
+// 6. ACCOUNT BUTTONS
 
 function updateAccountButtons(user) {
     const loginButton = document.getElementById("loginBtn");
@@ -361,6 +615,7 @@ function updateAccountButtons(user) {
     } else {
         loginButton.textContent = "Connexion";
         signupButton.style.display = "";
+
         loginButton.title = "";
 
         loginButton.onclick = () => openAuthModal("login");
@@ -368,7 +623,7 @@ function updateAccountButtons(user) {
     }
 }
 
-// 6. MOBILE MENU
+// 7. MOBILE MENU
 
 function toggleMobileMenu() {
     const navLinks = document.querySelector(".nav-links");
@@ -384,7 +639,7 @@ function toggleMobileMenu() {
     }
 }
 
-// 7. INITIALIZATION
+// 8. INITIALIZATION
 
 document.addEventListener("DOMContentLoaded", async () => {
 
@@ -395,6 +650,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     document.getElementById("mobileMenu")
         ?.addEventListener("click", toggleMobileMenu);
+
+    setupValueModeSwitch();
 
     const { data, error } = await supabaseClient.auth.getSession();
 
@@ -407,6 +664,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     supabaseClient.auth.onAuthStateChange((_event, session) => {
         updateAccountButtons(session?.user || null);
     });
+
+    await loadFruits();
 
     console.log("Blox Values initialized successfully!");
     console.log("Supabase authentication ready!");
