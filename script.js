@@ -1,11 +1,12 @@
-
 /* ==========================================
-   BLOX VALUES - SUPABASE + AUTH + VALUES
+   BLOX VALUES - SUPABASE + AUTH + ADMIN
 ========================================== */
 
-// 1. SUPABASE CONFIGURATION
+// 1. SUPABASE
 
 const SUPABASE_URL = "https://gmluauabowywwsgzlayu.supabase.co";
+
+// Garde ici ta clé Publishable Supabase (jamais la clé Secret).
 const SUPABASE_KEY = "sb_publishable_z-pzPqcBOz_vJYf81e7MgQ__YHB_2XY";
 
 const supabaseClient = window.supabase.createClient(
@@ -13,7 +14,7 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_KEY
 );
 
-// 2. LANGUAGE SYSTEM
+// 2. LANGUAGE
 
 let currentLanguage = "fr";
 
@@ -48,7 +49,6 @@ const translations = {
         "trading-value": "Trading Value",
         "beli-value": "Beli"
     },
-
     en: {
         "nav-home": "Home",
         "nav-values": "Values",
@@ -87,73 +87,76 @@ function translate(key) {
 
 function changeLanguage() {
     currentLanguage = currentLanguage === "fr" ? "en" : "fr";
-
     document.documentElement.lang = currentLanguage;
 
     document.querySelectorAll("[data-i18n]").forEach(element => {
-        const key = element.dataset.i18n;
-        const translation = translations[currentLanguage][key];
-
-        if (translation) {
-            element.textContent = translation;
-        }
+        const value = translations[currentLanguage][element.dataset.i18n];
+        if (value) element.textContent = value;
     });
 
-    const button = document.getElementById("languageBtn");
-
-    if (button) {
-        button.textContent = currentLanguage === "fr" ? "FR / EN" : "EN / FR";
+    const languageButton = document.getElementById("languageBtn");
+    if (languageButton) {
+        languageButton.textContent =
+            currentLanguage === "fr" ? "FR / EN" : "EN / FR";
     }
 
     renderFruits();
 }
 
-// 3. FRUIT VALUES SYSTEM
+// 3. FRUIT DATA
 
 let fruits = [];
+let currentUser = null;
+let isAdmin = false;
 
-// Chaque fruit conserve son propre mode d'affichage.
 const fruitModes = {};
 
 const fruitEmojis = {
-    "dragon": "🐉",
-    "kitsune": "🦊",
-    "mammoth": "🦣",
+    dragon: "🐉",
+    kitsune: "🦊",
+    mammoth: "🦣",
     "t-rex": "🦖",
-    "trex": "🦖",
-    "leopard": "🐆",
-    "dough": "🍩",
-    "buddha": "🧘",
-    "venom": "🐍",
-    "spirit": "👻",
-    "control": "🎮",
-    "shadow": "🌑",
-    "rumble": "⚡",
-    "portal": "🌀",
-    "phoenix": "🔥",
-    "gravity": "🌌",
-    "blizzard": "❄️",
-    "sound": "🎵",
-    "pain": "💥",
-    "spider": "🕷️",
-    "love": "❤️",
-    "quake": "🌍",
-    "magma": "🌋",
-    "light": "✨",
-    "ice": "🧊",
-    "flame": "🔥",
-    "dark": "🌑",
-    "sand": "🏜️",
-    "rubber": "🎈",
-    "ghost": "👻",
-    "diamond": "💎",
-    "barrier": "🛡️",
-    "eagle": "🦅",
-    "creation": "🌱",
-    "gas": "☁️",
-    "yeti": "❄️",
-    "meme": "😂",
-    "magnet": "🧲"
+    trex: "🦖",
+    leopard: "🐆",
+    dough: "🍩",
+    buddha: "🧘",
+    venom: "🐍",
+    spirit: "👻",
+    control: "🎮",
+    shadow: "🌑",
+    rumble: "⚡",
+    lightning: "⚡",
+    portal: "🌀",
+    phoenix: "🔥",
+    gravity: "🌌",
+    blizzard: "❄️",
+    sound: "🎵",
+    pain: "💥",
+    spider: "🕷️",
+    love: "❤️",
+    quake: "🌍",
+    magma: "🌋",
+    light: "✨",
+    ice: "🧊",
+    flame: "🔥",
+    dark: "🌑",
+    sand: "🏜️",
+    rubber: "🎈",
+    ghost: "👻",
+    diamond: "💎",
+    barrier: "🛡️",
+    eagle: "🦅",
+    creation: "🌱",
+    gas: "☁️",
+    yeti: "❄️",
+    magnet: "🧲",
+    rocket: "🚀",
+    spin: "🌪️",
+    blade: "🗡️",
+    spring: "🌀",
+    bomb: "💣",
+    smoke: "💨",
+    spike: "📌"
 };
 
 function getFruitEmoji(name) {
@@ -167,15 +170,12 @@ function formatValue(value) {
     if (number >= 1e12) {
         return (number / 1e12).toFixed(2).replace(/\.?0+$/, "") + "T";
     }
-
     if (number >= 1e9) {
         return (number / 1e9).toFixed(2).replace(/\.?0+$/, "") + "B";
     }
-
     if (number >= 1e6) {
         return (number / 1e6).toFixed(2).replace(/\.?0+$/, "") + "M";
     }
-
     if (number >= 1e3) {
         return (number / 1e3).toFixed(2).replace(/\.?0+$/, "") + "K";
     }
@@ -194,12 +194,10 @@ function getRarityClass(rarity) {
     return "common";
 }
 
-// Identifiant stable pour chaque fruit
 function getFruitKey(fruit) {
     return String(fruit.id || fruit.name || "unknown");
 }
 
-// Mode individuel d'un fruit
 function getFruitMode(fruit) {
     const key = getFruitKey(fruit);
 
@@ -210,7 +208,8 @@ function getFruitMode(fruit) {
     return fruitModes[key];
 }
 
-// Création d'une carte
+// 4. FRUIT CARDS
+
 function createFruitCard(fruit) {
     const card = document.createElement("article");
     card.className = "fruit-card";
@@ -218,7 +217,6 @@ function createFruitCard(fruit) {
     const key = getFruitKey(fruit);
     const mode = getFruitMode(fruit);
 
-    // IMAGE
     const imageContainer = document.createElement("div");
     imageContainer.className = "fruit-image";
 
@@ -229,26 +227,28 @@ function createFruitCard(fruit) {
         image.loading = "lazy";
 
         image.onerror = () => {
-            image.replaceWith(
-                document.createTextNode(getFruitEmoji(fruit.name))
-            );
+            image.remove();
+            const fallback = document.createElement("span");
+            fallback.className = "fruit-fallback";
+            fallback.textContent = getFruitEmoji(fruit.name);
+            imageContainer.appendChild(fallback);
         };
 
         imageContainer.appendChild(image);
     } else {
-        imageContainer.textContent = getFruitEmoji(fruit.name);
+        const fallback = document.createElement("span");
+        fallback.className = "fruit-fallback";
+        fallback.textContent = getFruitEmoji(fruit.name);
+        imageContainer.appendChild(fallback);
     }
 
-    // NOM
     const name = document.createElement("h3");
     name.textContent = fruit.name || "Unknown";
 
-    // RARETÉ
     const rarity = document.createElement("span");
     rarity.className = "rarity " + getRarityClass(fruit.rarity);
     rarity.textContent = fruit.rarity || "Common";
 
-    // BOUTONS PHYSICAL / PERMANENT
     const modeSwitch = document.createElement("div");
     modeSwitch.className = "fruit-mode-switch";
 
@@ -262,14 +262,11 @@ function createFruitCard(fruit) {
     permanentButton.className = "fruit-mode-btn";
     permanentButton.textContent = translate("permanent");
 
-    physicalButton.classList.toggle("active", mode === "physical");
-    permanentButton.classList.toggle("active", mode === "perm");
-
-    // VALEURS
     const valueContainer = document.createElement("div");
     valueContainer.className = "fruit-value";
 
     const valueLabel = document.createElement("span");
+    valueLabel.className = "fruit-value-label";
     valueLabel.textContent = translate("trading-value");
 
     const tradingValue = document.createElement("strong");
@@ -278,23 +275,26 @@ function createFruitCard(fruit) {
     beliValue.className = "fruit-beli";
 
     function updateCardValues(selectedMode) {
-        const isPermanent = selectedMode === "perm";
+        const permanent = selectedMode === "perm";
 
-        const tradingNumber = isPermanent
+        const tradingNumber = permanent
             ? fruit.perm_value
             : fruit.physical_value;
 
-        const beliNumber = isPermanent
+        const beliNumber = permanent
             ? fruit.perm_beli
             : fruit.physical_beli;
 
         tradingValue.textContent = formatValue(tradingNumber);
 
+        // Le Beli utilise exactement le même mode que la Trading Value.
         beliValue.textContent =
             translate("beli-value") + ": " + formatValue(beliNumber);
 
-        physicalButton.classList.toggle("active", !isPermanent);
-        permanentButton.classList.toggle("active", isPermanent);
+        physicalButton.classList.toggle("active", !permanent);
+        permanentButton.classList.toggle("active", permanent);
+        physicalButton.setAttribute("aria-pressed", String(!permanent));
+        permanentButton.setAttribute("aria-pressed", String(permanent));
     }
 
     physicalButton.addEventListener("click", () => {
@@ -307,80 +307,58 @@ function createFruitCard(fruit) {
         updateCardValues("perm");
     });
 
+    modeSwitch.append(physicalButton, permanentButton);
+    valueContainer.append(valueLabel, tradingValue, beliValue);
+    card.append(imageContainer, name, rarity, modeSwitch, valueContainer);
+
     updateCardValues(mode);
-
-    modeSwitch.appendChild(physicalButton);
-    modeSwitch.appendChild(permanentButton);
-
-    valueContainer.appendChild(valueLabel);
-    valueContainer.appendChild(tradingValue);
-    valueContainer.appendChild(beliValue);
-
-    card.appendChild(imageContainer);
-    card.appendChild(name);
-    card.appendChild(rarity);
-    card.appendChild(modeSwitch);
-    card.appendChild(valueContainer);
 
     return card;
 }
 
-// TRI AUTOMATIQUE PAR PRIX D'ACHAT
+// 5. SORTING
+
 function sortFruitsByPurchasePrice(fruitList) {
     const sorted = [...fruitList];
-
-    // Calcul du prix le plus élevé dans chaque rareté.
     const rarityMaxPrices = {};
 
     sorted.forEach(fruit => {
         const rarity = String(fruit.rarity || "Common");
         const price = Number(fruit.purchase_price) || 0;
 
-        if (
-            rarityMaxPrices[rarity] === undefined ||
-            price > rarityMaxPrices[rarity]
-        ) {
-            rarityMaxPrices[rarity] = price;
-        }
+        rarityMaxPrices[rarity] = Math.max(
+            rarityMaxPrices[rarity] ?? 0,
+            price
+        );
     });
 
-    // Raretés : prix maximal décroissant.
-    // Fruits dans chaque rareté : prix décroissant.
     sorted.sort((a, b) => {
         const rarityA = String(a.rarity || "Common");
         const rarityB = String(b.rarity || "Common");
 
-        const rarityPriceA = rarityMaxPrices[rarityA] || 0;
-        const rarityPriceB = rarityMaxPrices[rarityB] || 0;
+        const maxA = rarityMaxPrices[rarityA] || 0;
+        const maxB = rarityMaxPrices[rarityB] || 0;
 
-        if (rarityPriceA !== rarityPriceB) {
-            return rarityPriceB - rarityPriceA;
-        }
+        if (maxA !== maxB) return maxB - maxA;
 
         const priceA = Number(a.purchase_price) || 0;
         const priceB = Number(b.purchase_price) || 0;
 
-        if (priceA !== priceB) {
-            return priceB - priceA;
-        }
+        if (priceA !== priceB) return priceB - priceA;
 
-        return String(a.name || "").localeCompare(
-            String(b.name || "")
-        );
+        return String(a.name || "").localeCompare(String(b.name || ""));
     });
 
     return sorted;
 }
 
-// AFFICHAGE DES FRUITS
 function renderFruits() {
     const grid = document.getElementById("fruitGrid");
-
     if (!grid) return;
 
-    grid.innerHTML = "";
+    grid.replaceChildren();
 
-    if (fruits.length === 0) {
+    if (!fruits.length) {
         const empty = document.createElement("div");
         empty.className = "values-loading";
         empty.textContent = translate("no-fruits");
@@ -388,20 +366,25 @@ function renderFruits() {
         return;
     }
 
-    const sortedFruits = sortFruitsByPurchasePrice(fruits);
-
-    sortedFruits.forEach(fruit => {
+    sortFruitsByPurchasePrice(fruits).forEach(fruit => {
         grid.appendChild(createFruitCard(fruit));
     });
+
+    const fruitCount = document.getElementById("fruitCount");
+    if (fruitCount) fruitCount.textContent = fruits.length;
 }
 
-// CHARGEMENT SUPABASE
+// 6. LOAD FRUITS
+
 async function loadFruits() {
     const grid = document.getElementById("fruitGrid");
 
     if (grid) {
-        grid.innerHTML =
-            `<div class="values-loading">${translate("loading")}</div>`;
+        grid.innerHTML = "";
+        const loading = document.createElement("div");
+        loading.className = "values-loading";
+        loading.textContent = translate("loading");
+        grid.appendChild(loading);
     }
 
     const { data, error } = await supabaseClient
@@ -413,151 +396,73 @@ async function loadFruits() {
 
         if (grid) {
             grid.innerHTML = "";
-
             const message = document.createElement("div");
             message.className = "values-loading";
             message.textContent = translate("load-error");
-
             grid.appendChild(message);
         }
-
         return;
     }
 
     fruits = data || [];
-
     renderFruits();
-
     console.log("Fruits loaded:", fruits.length);
 }
 
-// 4. AUTHENTICATION WINDOW
+// 7. AUTH MODAL
 
 let authModal;
 let authMode = "login";
 
 function createAuthModal() {
     authModal = document.createElement("div");
-
+    authModal.className = "modal-overlay";
     authModal.id = "authModal";
 
-    authModal.style.cssText = `
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        background: rgba(0,0,0,0.8);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-    `;
-
     authModal.innerHTML = `
-        <div style="
-            background: #11111d;
-            border: 1px solid #34304d;
-            border-radius: 16px;
-            padding: 28px;
-            width: 100%;
-            max-width: 400px;
-            color: white;
-            position: relative;
-            font-family: inherit;
-        ">
-            <button id="closeAuth" type="button" style="
-                position: absolute;
-                top: 12px;
-                right: 16px;
-                background: none;
-                border: none;
-                color: white;
-                font-size: 25px;
-                cursor: pointer;
-            ">×</button>
-
-            <h2 id="authTitle" style="margin-bottom: 8px;">
-                Connexion
-            </h2>
-
-            <p id="authDescription" style="
-                color: #aaa;
-                margin-bottom: 22px;
-                font-size: 14px;
-            ">
+        <div class="modal-panel">
+            <button class="modal-close" id="closeAuth" type="button">×</button>
+            <h2 id="authTitle">Connexion</h2>
+            <p class="modal-description" id="authDescription">
                 Connecte-toi à ton compte Blox Values.
             </p>
 
             <form id="authForm">
-
-                <div id="usernameField" style="display:none; margin-bottom:14px;">
+                <div class="form-field" id="usernameField" hidden>
                     <label for="authUsername">Pseudo</label>
-                    <input id="authUsername" type="text"
-                        minlength="3" maxlength="20"
-                        placeholder="Ton pseudo"
-                        autocomplete="username"
-                        style="width:100%; padding:12px; margin-top:6px;
-                        border-radius:8px; border:1px solid #444;
-                        background:#1b1b2b; color:white; box-sizing:border-box;">
+                    <input id="authUsername" type="text" minlength="3" maxlength="20"
+                        placeholder="Ton pseudo" autocomplete="username">
                 </div>
 
-                <div style="margin-bottom:14px;">
+                <div class="form-field">
                     <label for="authEmail">Adresse e-mail</label>
                     <input id="authEmail" type="email" required
-                        placeholder="exemple@email.com"
-                        autocomplete="email"
-                        style="width:100%; padding:12px; margin-top:6px;
-                        border-radius:8px; border:1px solid #444;
-                        background:#1b1b2b; color:white; box-sizing:border-box;">
+                        placeholder="exemple@email.com" autocomplete="email">
                 </div>
 
-                <div style="margin-bottom:18px;">
+                <div class="form-field">
                     <label for="authPassword">Mot de passe</label>
-                    <input id="authPassword" type="password" required
-                        minlength="6"
-                        placeholder="6 caractères minimum"
-                        autocomplete="current-password"
-                        style="width:100%; padding:12px; margin-top:6px;
-                        border-radius:8px; border:1px solid #444;
-                        background:#1b1b2b; color:white; box-sizing:border-box;">
+                    <input id="authPassword" type="password" required minlength="6"
+                        placeholder="6 caractères minimum" autocomplete="current-password">
                 </div>
 
-                <button id="authSubmit" type="submit" style="
-                    width:100%;
-                    padding:13px;
-                    border:0;
-                    border-radius:8px;
-                    background:linear-gradient(90deg,#7654e8,#a35cf5);
-                    color:white;
-                    font-weight:bold;
-                    cursor:pointer;
-                ">Se connecter</button>
-
+                <button class="action-btn" id="authSubmit" type="submit" style="width:100%">
+                    Se connecter
+                </button>
             </form>
 
-            <p id="authStatus" role="status" style="
-                margin-top:15px;
-                font-size:13px;
-                color:#b9a5ff;
-                overflow-wrap:anywhere;
-            "></p>
+            <p class="modal-status" id="authStatus" role="status"></p>
 
-            <p style="text-align:center; margin-top:18px; font-size:14px;">
+            <p style="text-align:center;margin-top:16px;font-size:12px">
                 <span id="authSwitchText">Pas encore de compte ?</span>
-                <button id="authSwitch" type="button" style="
-                    background:none;
-                    border:0;
-                    color:#ae91ff;
-                    cursor:pointer;
-                    font-weight:bold;
-                ">S'inscrire</button>
+                <button id="authSwitch" type="button" class="text-button">S'inscrire</button>
             </p>
         </div>
     `;
 
     document.body.appendChild(authModal);
 
-    document.getElementById("closeAuth")
-        .addEventListener("click", closeAuthModal);
+    document.getElementById("closeAuth").addEventListener("click", closeAuthModal);
 
     authModal.addEventListener("click", event => {
         if (event.target === authModal) closeAuthModal();
@@ -568,54 +473,51 @@ function createAuthModal() {
         updateAuthModal();
     });
 
-    document.getElementById("authForm")
-        .addEventListener("submit", handleAuth);
+    document.getElementById("authForm").addEventListener("submit", handleAuth);
 }
 
 function openAuthModal(mode) {
     authMode = mode;
     updateAuthModal();
-    authModal.style.display = "flex";
+    authModal.classList.add("open");
 }
 
 function closeAuthModal() {
-    authModal.style.display = "none";
+    authModal.classList.remove("open");
     document.getElementById("authStatus").textContent = "";
     document.getElementById("authForm").reset();
 }
 
 function updateAuthModal() {
-    const isSignup = authMode === "signup";
+    const signup = authMode === "signup";
 
     document.getElementById("authTitle").textContent =
-        isSignup ? "Créer un compte" : "Connexion";
+        signup ? "Créer un compte" : "Connexion";
 
     document.getElementById("authDescription").textContent =
-        isSignup
+        signup
             ? "Rejoins la communauté Blox Values."
             : "Connecte-toi à ton compte Blox Values.";
 
-    document.getElementById("usernameField").style.display =
-        isSignup ? "block" : "none";
-
-    document.getElementById("authUsername").required = isSignup;
+    document.getElementById("usernameField").hidden = !signup;
+    document.getElementById("authUsername").required = signup;
 
     document.getElementById("authPassword").autocomplete =
-        isSignup ? "new-password" : "current-password";
+        signup ? "new-password" : "current-password";
 
     document.getElementById("authSubmit").textContent =
-        isSignup ? "Créer mon compte" : "Se connecter";
+        signup ? "Créer mon compte" : "Se connecter";
 
     document.getElementById("authSwitchText").textContent =
-        isSignup ? "Déjà un compte ?" : "Pas encore de compte ?";
+        signup ? "Déjà un compte ?" : "Pas encore de compte ?";
 
     document.getElementById("authSwitch").textContent =
-        isSignup ? "Se connecter" : "S'inscrire";
+        signup ? "Se connecter" : "S'inscrire";
 
     document.getElementById("authStatus").textContent = "";
 }
 
-// 5. SIGN UP AND LOGIN
+// 8. SIGN UP / LOGIN
 
 async function handleAuth(event) {
     event.preventDefault();
@@ -631,7 +533,6 @@ async function handleAuth(event) {
 
     try {
         if (authMode === "signup") {
-
             if (username.length < 3 || username.length > 20) {
                 throw new Error("Ton pseudo doit contenir entre 3 et 20 caractères.");
             }
@@ -640,9 +541,7 @@ async function handleAuth(event) {
                 email,
                 password,
                 options: {
-                    data: {
-                        username: username
-                    },
+                    data: { username },
                     emailRedirectTo: window.location.origin + window.location.pathname
                 }
             });
@@ -651,15 +550,13 @@ async function handleAuth(event) {
 
             if (data.session) {
                 status.textContent = "Compte créé ! Tu es connecté.";
-                updateAccountButtons(data.user);
-                setTimeout(closeAuthModal, 1200);
+                await refreshAccount(data.user);
+                setTimeout(closeAuthModal, 1000);
             } else {
                 status.textContent =
-                    "Compte créé ! Vérifie ta boîte mail pour confirmer ton adresse avant de te connecter.";
+                    "Compte créé ! Vérifie ta boîte mail pour confirmer ton adresse.";
             }
-
         } else {
-
             const { data, error } = await supabaseClient.auth.signInWithPassword({
                 email,
                 password
@@ -668,18 +565,17 @@ async function handleAuth(event) {
             if (error) throw error;
 
             status.textContent = "Connexion réussie !";
-            updateAccountButtons(data.user);
+            await refreshAccount(data.user);
             setTimeout(closeAuthModal, 800);
         }
-
     } catch (error) {
-        status.textContent = error.message;
+        status.textContent = error.message || "Une erreur est survenue.";
     } finally {
         submit.disabled = false;
     }
 }
 
-// 6. ACCOUNT BUTTONS
+// 9. ACCOUNT + ADMIN ROLE
 
 function updateAccountButtons(user) {
     const loginButton = document.getElementById("loginBtn");
@@ -688,25 +584,19 @@ function updateAccountButtons(user) {
     if (!loginButton || !signupButton) return;
 
     if (user) {
-        const username =
-            user.user_metadata?.username || user.email;
+        loginButton.textContent =
+            user.user_metadata?.username || user.email || "Compte";
 
-        loginButton.textContent = username;
         signupButton.style.display = "none";
         loginButton.title = "Clique pour te déconnecter";
 
         loginButton.onclick = async () => {
             const { error } = await supabaseClient.auth.signOut();
-
-            if (error) {
-                alert(error.message);
-            }
+            if (error) alert(error.message);
         };
-
     } else {
-        loginButton.textContent = "Connexion";
+        loginButton.textContent = translate("login");
         signupButton.style.display = "";
-
         loginButton.title = "";
 
         loginButton.onclick = () => openAuthModal("login");
@@ -714,27 +604,411 @@ function updateAccountButtons(user) {
     }
 }
 
-// 7. MOBILE MENU
+async function refreshAccount(user) {
+    currentUser = user || null;
+    isAdmin = false;
 
-function toggleMobileMenu() {
-    const navLinks = document.querySelector(".nav-links");
+    updateAccountButtons(currentUser);
 
-    if (!navLinks) return;
+    const adminButton = document.getElementById("adminBtn");
+    if (adminButton) adminButton.hidden = true;
 
-    const isOpen = navLinks.classList.toggle("mobile-open");
+    if (!currentUser) return;
 
-    navLinks.style.display = isOpen ? "flex" : "";
+    const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("role")
+        .eq("id", currentUser.id)
+        .maybeSingle();
 
-    if (isOpen) {
-        navLinks.style.flexDirection = "column";
+    if (error) {
+        console.error("Profile role error:", error.message);
+        return;
+    }
+
+    isAdmin = data?.role === "admin";
+
+    if (adminButton) {
+        adminButton.hidden = !isAdmin;
     }
 }
 
-// 8. INITIALIZATION
+// 10. ADMIN PANEL
+
+let adminModal;
+let editingFruitId = null;
+
+function createAdminModal() {
+    adminModal = document.createElement("div");
+    adminModal.className = "modal-overlay";
+    adminModal.id = "adminModal";
+
+    adminModal.innerHTML = `
+        <div class="modal-panel admin-panel">
+            <button class="modal-close" id="closeAdmin" type="button">×</button>
+
+            <h2>⚙ Panneau Admin</h2>
+            <p class="modal-description">
+                Ajoute, modifie ou supprime les fruits et leurs valeurs.
+                Les modifications seront enregistrées dans Supabase.
+            </p>
+
+            <div class="admin-toolbar">
+                <select id="adminFruitSelect" class="form-field">
+                    <option value="">Choisir un fruit à modifier...</option>
+                </select>
+                <button class="action-btn secondary" id="newFruitBtn" type="button">
+                    + Nouveau
+                </button>
+            </div>
+
+            <div class="admin-fruit-list" id="adminFruitList"></div>
+
+            <form id="adminFruitForm">
+                <h3 class="admin-section-title">Informations du fruit</h3>
+
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="adminName">Nom</label>
+                        <input id="adminName" type="text" required maxlength="60">
+                    </div>
+
+                    <div class="form-field">
+                        <label for="adminRarity">Rareté</label>
+                        <select id="adminRarity" required>
+                            <option>Common</option>
+                            <option>Uncommon</option>
+                            <option>Rare</option>
+                            <option>Legendary</option>
+                            <option>Mythical</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="adminPurchase">Prix d'achat</label>
+                        <input id="adminPurchase" type="number" min="0" step="1" value="0">
+                    </div>
+
+                    <div class="form-field">
+                        <label for="adminDemand">Demand</label>
+                        <input id="adminDemand" type="text" maxlength="40" placeholder="Ex : 8/10">
+                    </div>
+                </div>
+
+                <h3 class="admin-section-title">Valeurs Physical</h3>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="adminPhysicalValue">Trading Value</label>
+                        <input id="adminPhysicalValue" type="number" min="0" step="1" value="0">
+                    </div>
+                    <div class="form-field">
+                        <label for="adminPhysicalBeli">Beli</label>
+                        <input id="adminPhysicalBeli" type="number" min="0" step="1" value="0">
+                    </div>
+                </div>
+
+                <h3 class="admin-section-title">Valeurs Permanent</h3>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="adminPermValue">Trading Value</label>
+                        <input id="adminPermValue" type="number" min="0" step="1" value="0">
+                    </div>
+                    <div class="form-field">
+                        <label for="adminPermBeli">Beli</label>
+                        <input id="adminPermBeli" type="number" min="0" step="1" value="0">
+                    </div>
+                </div>
+
+                <h3 class="admin-section-title">Image et description</h3>
+                <div class="form-field">
+                    <label for="adminImage">URL de l'image</label>
+                    <input id="adminImage" type="url" placeholder="https://...">
+                </div>
+
+                <div class="form-field">
+                    <label for="adminDescription">Description</label>
+                    <textarea id="adminDescription" maxlength="1000"></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button class="action-btn" id="saveFruitBtn" type="submit">
+                        Enregistrer
+                    </button>
+                    <button class="action-btn danger" id="deleteFruitBtn" type="button" hidden>
+                        Supprimer
+                    </button>
+                    <button class="action-btn secondary" id="resetFruitBtn" type="button">
+                        Réinitialiser
+                    </button>
+                </div>
+
+                <p class="modal-status" id="adminStatus" role="status"></p>
+            </form>
+        </div>
+    `;
+
+    document.body.appendChild(adminModal);
+
+    document.getElementById("closeAdmin").addEventListener("click", closeAdminModal);
+
+    adminModal.addEventListener("click", event => {
+        if (event.target === adminModal) closeAdminModal();
+    });
+
+    document.getElementById("newFruitBtn").addEventListener("click", resetAdminForm);
+    document.getElementById("resetFruitBtn").addEventListener("click", resetAdminForm);
+    document.getElementById("adminFruitSelect").addEventListener("change", event => {
+        if (event.target.value) {
+            const fruit = fruits.find(item => String(item.id) === event.target.value);
+            if (fruit) fillAdminForm(fruit);
+        }
+    });
+
+    document.getElementById("adminFruitForm")
+        .addEventListener("submit", saveFruit);
+
+    document.getElementById("deleteFruitBtn")
+        .addEventListener("click", deleteFruit);
+}
+
+function openAdminModal() {
+    if (!isAdmin) {
+        alert("Accès réservé à l'administrateur.");
+        return;
+    }
+
+    refreshAdminFruitList();
+    resetAdminForm();
+    adminModal.classList.add("open");
+}
+
+function closeAdminModal() {
+    adminModal.classList.remove("open");
+}
+
+function refreshAdminFruitList() {
+    const select = document.getElementById("adminFruitSelect");
+    const list = document.getElementById("adminFruitList");
+
+    select.replaceChildren();
+
+    const defaultOption = document.createElement("option");
+    defaultOption.value = "";
+    defaultOption.textContent = "Choisir un fruit à modifier...";
+    select.appendChild(defaultOption);
+
+    list.replaceChildren();
+
+    sortFruitsByPurchasePrice(fruits).forEach(fruit => {
+        const option = document.createElement("option");
+        option.value = fruit.id;
+        option.textContent = fruit.name;
+        select.appendChild(option);
+
+        const row = document.createElement("div");
+        row.className = "admin-fruit-row";
+
+        const label = document.createElement("span");
+        label.textContent = `${fruit.name} — ${fruit.rarity || "Common"}`;
+
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.textContent = "Modifier";
+        edit.addEventListener("click", () => fillAdminForm(fruit));
+
+        row.append(label, edit);
+        list.appendChild(row);
+    });
+}
+
+function setAdminField(id, value) {
+    document.getElementById(id).value =
+        value === null || value === undefined ? "" : value;
+}
+
+function resetAdminForm() {
+    editingFruitId = null;
+
+    document.getElementById("adminFruitForm").reset();
+
+    setAdminField("adminPurchase", 0);
+    setAdminField("adminDemand", "");
+    setAdminField("adminPhysicalValue", 0);
+    setAdminField("adminPhysicalBeli", 0);
+    setAdminField("adminPermValue", 0);
+    setAdminField("adminPermBeli", 0);
+
+    document.getElementById("deleteFruitBtn").hidden = true;
+    document.getElementById("adminFruitSelect").value = "";
+    document.getElementById("adminStatus").textContent = "";
+    document.getElementById("saveFruitBtn").textContent = "Ajouter le fruit";
+}
+
+function fillAdminForm(fruit) {
+    editingFruitId = fruit.id;
+
+    setAdminField("adminName", fruit.name);
+    setAdminField("adminRarity", fruit.rarity || "Common");
+    setAdminField("adminPurchase", fruit.purchase_price);
+    setAdminField("adminDemand", fruit.demand);
+    setAdminField("adminPhysicalValue", fruit.physical_value);
+    setAdminField("adminPhysicalBeli", fruit.physical_beli);
+    setAdminField("adminPermValue", fruit.perm_value);
+    setAdminField("adminPermBeli", fruit.perm_beli);
+    setAdminField("adminImage", fruit.image_url);
+    setAdminField("adminDescription", fruit.description);
+
+    document.getElementById("adminFruitSelect").value = String(fruit.id);
+    document.getElementById("deleteFruitBtn").hidden = false;
+    document.getElementById("adminStatus").textContent = "";
+    document.getElementById("saveFruitBtn").textContent = "Enregistrer les modifications";
+
+    document.getElementById("adminFruitForm").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+function readNumberField(id) {
+    const value = document.getElementById(id).value.trim();
+    const number = Number(value || 0);
+
+    if (!Number.isSafeInteger(number) || number < 0) {
+        throw new Error("Les valeurs numériques doivent être des nombres entiers positifs.");
+    }
+
+    return number;
+}
+
+async function saveFruit(event) {
+    event.preventDefault();
+
+    if (!isAdmin) {
+        alert("Tu n'as pas les droits administrateur.");
+        return;
+    }
+
+    const status = document.getElementById("adminStatus");
+    const saveButton = document.getElementById("saveFruitBtn");
+
+    saveButton.disabled = true;
+    status.textContent = "Enregistrement...";
+
+    try {
+        const name = document.getElementById("adminName").value.trim();
+
+        if (!name) throw new Error("Le nom du fruit est obligatoire.");
+
+        const imageUrl = document.getElementById("adminImage").value.trim();
+
+        if (imageUrl && !/^https?:\/\//i.test(imageUrl)) {
+            throw new Error("L'URL de l'image doit commencer par https:// ou http://.");
+        }
+
+        const fruitData = {
+            name,
+            rarity: document.getElementById("adminRarity").value,
+            purchase_price: readNumberField("adminPurchase"),
+            demand: document.getElementById("adminDemand").value.trim(),
+            physical_value: readNumberField("adminPhysicalValue"),
+            physical_beli: readNumberField("adminPhysicalBeli"),
+            perm_value: readNumberField("adminPermValue"),
+            perm_beli: readNumberField("adminPermBeli"),
+            image_url: imageUrl || null,
+            description: document.getElementById("adminDescription").value.trim()
+        };
+
+        let result;
+
+        if (editingFruitId) {
+            result = await supabaseClient
+                .from("fruits")
+                .update(fruitData)
+                .eq("id", editingFruitId);
+        } else {
+            result = await supabaseClient
+                .from("fruits")
+                .insert(fruitData);
+        }
+
+        if (result.error) throw result.error;
+
+        status.textContent = editingFruitId
+            ? "Fruit modifié avec succès !"
+            : "Fruit ajouté avec succès !";
+
+        await loadFruits();
+        refreshAdminFruitList();
+        resetAdminForm();
+
+        status.textContent = "Enregistré avec succès !";
+    } catch (error) {
+        console.error("Admin save error:", error);
+        status.textContent = error.message || "Impossible d'enregistrer le fruit.";
+    } finally {
+        saveButton.disabled = false;
+    }
+}
+
+async function deleteFruit() {
+    if (!isAdmin || !editingFruitId) return;
+
+    const fruit = fruits.find(item => String(item.id) === String(editingFruitId));
+    if (!fruit) return;
+
+    const confirmed = confirm(
+        `Supprimer définitivement ${fruit.name} ? Cette action est irréversible.`
+    );
+
+    if (!confirmed) return;
+
+    const status = document.getElementById("adminStatus");
+    const deleteButton = document.getElementById("deleteFruitBtn");
+
+    deleteButton.disabled = true;
+    status.textContent = "Suppression...";
+
+    try {
+        const { error } = await supabaseClient
+            .from("fruits")
+            .delete()
+            .eq("id", editingFruitId);
+
+        if (error) throw error;
+
+        await loadFruits();
+        refreshAdminFruitList();
+        resetAdminForm();
+
+        status.textContent = "Fruit supprimé.";
+    } catch (error) {
+        console.error("Admin delete error:", error);
+        status.textContent = error.message || "Impossible de supprimer le fruit.";
+    } finally {
+        deleteButton.disabled = false;
+    }
+}
+
+// 11. MOBILE MENU
+
+function toggleMobileMenu() {
+    const navLinks = document.querySelector(".nav-links");
+    if (!navLinks) return;
+
+    navLinks.classList.toggle("mobile-open");
+}
+
+document.querySelectorAll(".nav-links a").forEach(link => {
+    link.addEventListener("click", () => {
+        document.querySelector(".nav-links")?.classList.remove("mobile-open");
+    });
+});
+
+// 12. INITIALIZATION
 
 document.addEventListener("DOMContentLoaded", async () => {
-
     createAuthModal();
+    createAdminModal();
 
     document.getElementById("languageBtn")
         ?.addEventListener("click", changeLanguage);
@@ -742,16 +1016,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("mobileMenu")
         ?.addEventListener("click", toggleMobileMenu);
 
+    document.getElementById("adminBtn")
+        ?.addEventListener("click", openAdminModal);
+
     const { data, error } = await supabaseClient.auth.getSession();
 
     if (error) {
         console.error("Session error:", error.message);
     }
 
-    updateAccountButtons(data?.session?.user || null);
+    await refreshAccount(data?.session?.user || null);
 
     supabaseClient.auth.onAuthStateChange((_event, session) => {
-        updateAccountButtons(session?.user || null);
+        // Évite de bloquer le callback d'authentification.
+        setTimeout(() => {
+            refreshAccount(session?.user || null);
+        }, 0);
     });
 
     await loadFruits();
