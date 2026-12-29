@@ -110,8 +110,10 @@ function changeLanguage() {
 
 // 3. FRUIT VALUES SYSTEM
 
-let currentValueMode = "physical";
 let fruits = [];
+
+// Chaque fruit conserve son propre mode d'affichage.
+const fruitModes = {};
 
 const fruitEmojis = {
     "dragon": "🐉",
@@ -150,7 +152,8 @@ const fruitEmojis = {
     "creation": "🌱",
     "gas": "☁️",
     "yeti": "❄️",
-    "meme": "😂"
+    "meme": "😂",
+    "magnet": "🧲"
 };
 
 function getFruitEmoji(name) {
@@ -191,10 +194,31 @@ function getRarityClass(rarity) {
     return "common";
 }
 
+// Identifiant stable pour chaque fruit
+function getFruitKey(fruit) {
+    return String(fruit.id || fruit.name || "unknown");
+}
+
+// Mode individuel d'un fruit
+function getFruitMode(fruit) {
+    const key = getFruitKey(fruit);
+
+    if (!fruitModes[key]) {
+        fruitModes[key] = "physical";
+    }
+
+    return fruitModes[key];
+}
+
+// Création d'une carte
 function createFruitCard(fruit) {
     const card = document.createElement("article");
     card.className = "fruit-card";
 
+    const key = getFruitKey(fruit);
+    const mode = getFruitMode(fruit);
+
+    // IMAGE
     const imageContainer = document.createElement("div");
     imageContainer.className = "fruit-image";
 
@@ -203,21 +227,45 @@ function createFruitCard(fruit) {
         image.src = fruit.image_url;
         image.alt = fruit.name || "Fruit";
         image.loading = "lazy";
+
         image.onerror = () => {
-            image.replaceWith(document.createTextNode(getFruitEmoji(fruit.name)));
+            image.replaceWith(
+                document.createTextNode(getFruitEmoji(fruit.name))
+            );
         };
+
         imageContainer.appendChild(image);
     } else {
         imageContainer.textContent = getFruitEmoji(fruit.name);
     }
 
+    // NOM
     const name = document.createElement("h3");
     name.textContent = fruit.name || "Unknown";
 
+    // RARETÉ
     const rarity = document.createElement("span");
     rarity.className = "rarity " + getRarityClass(fruit.rarity);
     rarity.textContent = fruit.rarity || "Common";
 
+    // BOUTONS PHYSICAL / PERMANENT
+    const modeSwitch = document.createElement("div");
+    modeSwitch.className = "fruit-mode-switch";
+
+    const physicalButton = document.createElement("button");
+    physicalButton.type = "button";
+    physicalButton.className = "fruit-mode-btn";
+    physicalButton.textContent = translate("physical");
+
+    const permanentButton = document.createElement("button");
+    permanentButton.type = "button";
+    permanentButton.className = "fruit-mode-btn";
+    permanentButton.textContent = translate("permanent");
+
+    physicalButton.classList.toggle("active", mode === "physical");
+    permanentButton.classList.toggle("active", mode === "perm");
+
+    // VALEURS
     const valueContainer = document.createElement("div");
     valueContainer.className = "fruit-value";
 
@@ -229,18 +277,40 @@ function createFruitCard(fruit) {
     const beliValue = document.createElement("small");
     beliValue.className = "fruit-beli";
 
-    const isPermanent = currentValueMode === "perm";
+    function updateCardValues(selectedMode) {
+        const isPermanent = selectedMode === "perm";
 
-    const tradingNumber = isPermanent
-        ? fruit.perm_value
-        : fruit.physical_value;
+        const tradingNumber = isPermanent
+            ? fruit.perm_value
+            : fruit.physical_value;
 
-    const beliNumber = isPermanent
-        ? fruit.perm_beli
-        : fruit.physical_beli;
+        const beliNumber = isPermanent
+            ? fruit.perm_beli
+            : fruit.physical_beli;
 
-    tradingValue.textContent = formatValue(tradingNumber);
-    beliValue.textContent = translate("beli-value") + ": " + formatValue(beliNumber);
+        tradingValue.textContent = formatValue(tradingNumber);
+
+        beliValue.textContent =
+            translate("beli-value") + ": " + formatValue(beliNumber);
+
+        physicalButton.classList.toggle("active", !isPermanent);
+        permanentButton.classList.toggle("active", isPermanent);
+    }
+
+    physicalButton.addEventListener("click", () => {
+        fruitModes[key] = "physical";
+        updateCardValues("physical");
+    });
+
+    permanentButton.addEventListener("click", () => {
+        fruitModes[key] = "perm";
+        updateCardValues("perm");
+    });
+
+    updateCardValues(mode);
+
+    modeSwitch.appendChild(physicalButton);
+    modeSwitch.appendChild(permanentButton);
 
     valueContainer.appendChild(valueLabel);
     valueContainer.appendChild(tradingValue);
@@ -249,11 +319,60 @@ function createFruitCard(fruit) {
     card.appendChild(imageContainer);
     card.appendChild(name);
     card.appendChild(rarity);
+    card.appendChild(modeSwitch);
     card.appendChild(valueContainer);
 
     return card;
 }
 
+// TRI AUTOMATIQUE PAR PRIX D'ACHAT
+function sortFruitsByPurchasePrice(fruitList) {
+    const sorted = [...fruitList];
+
+    // Calcul du prix le plus élevé dans chaque rareté.
+    const rarityMaxPrices = {};
+
+    sorted.forEach(fruit => {
+        const rarity = String(fruit.rarity || "Common");
+        const price = Number(fruit.purchase_price) || 0;
+
+        if (
+            rarityMaxPrices[rarity] === undefined ||
+            price > rarityMaxPrices[rarity]
+        ) {
+            rarityMaxPrices[rarity] = price;
+        }
+    });
+
+    // Raretés : prix maximal décroissant.
+    // Fruits dans chaque rareté : prix décroissant.
+    sorted.sort((a, b) => {
+        const rarityA = String(a.rarity || "Common");
+        const rarityB = String(b.rarity || "Common");
+
+        const rarityPriceA = rarityMaxPrices[rarityA] || 0;
+        const rarityPriceB = rarityMaxPrices[rarityB] || 0;
+
+        if (rarityPriceA !== rarityPriceB) {
+            return rarityPriceB - rarityPriceA;
+        }
+
+        const priceA = Number(a.purchase_price) || 0;
+        const priceB = Number(b.purchase_price) || 0;
+
+        if (priceA !== priceB) {
+            return priceB - priceA;
+        }
+
+        return String(a.name || "").localeCompare(
+            String(b.name || "")
+        );
+    });
+
+    return sorted;
+}
+
+// AFFICHAGE DES FRUITS
 function renderFruits() {
     const grid = document.getElementById("fruitGrid");
 
@@ -269,28 +388,20 @@ function renderFruits() {
         return;
     }
 
-    const sortedFruits = [...fruits].sort((a, b) => {
-        const aValue = Number(
-            currentValueMode === "perm" ? a.perm_value : a.physical_value
-        ) || 0;
-
-        const bValue = Number(
-            currentValueMode === "perm" ? b.perm_value : b.physical_value
-        ) || 0;
-
-        return bValue - aValue;
-    });
+    const sortedFruits = sortFruitsByPurchasePrice(fruits);
 
     sortedFruits.forEach(fruit => {
         grid.appendChild(createFruitCard(fruit));
     });
 }
 
+// CHARGEMENT SUPABASE
 async function loadFruits() {
     const grid = document.getElementById("fruitGrid");
 
     if (grid) {
-        grid.innerHTML = `<div class="values-loading">${translate("loading")}</div>`;
+        grid.innerHTML =
+            `<div class="values-loading">${translate("loading")}</div>`;
     }
 
     const { data, error } = await supabaseClient
@@ -302,9 +413,11 @@ async function loadFruits() {
 
         if (grid) {
             grid.innerHTML = "";
+
             const message = document.createElement("div");
             message.className = "values-loading";
             message.textContent = translate("load-error");
+
             grid.appendChild(message);
         }
 
@@ -312,32 +425,10 @@ async function loadFruits() {
     }
 
     fruits = data || [];
+
     renderFruits();
 
     console.log("Fruits loaded:", fruits.length);
-}
-
-function setupValueModeSwitch() {
-    const buttons = document.querySelectorAll(".mode-btn");
-
-    buttons.forEach(button => {
-        button.addEventListener("click", () => {
-            const mode = button.dataset.mode;
-
-            if (mode !== "physical" && mode !== "perm") return;
-
-            currentValueMode = mode;
-
-            buttons.forEach(otherButton => {
-                otherButton.classList.toggle(
-                    "active",
-                    otherButton.dataset.mode === mode
-                );
-            });
-
-            renderFruits();
-        });
-    });
 }
 
 // 4. AUTHENTICATION WINDOW
@@ -650,8 +741,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     document.getElementById("mobileMenu")
         ?.addEventListener("click", toggleMobileMenu);
-
-    setupValueModeSwitch();
 
     const { data, error } = await supabaseClient.auth.getSession();
 
