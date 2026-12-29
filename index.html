@@ -122,8 +122,9 @@
         </section>
 
         <!-- VALUES -->
+        
         <section class="section" id="values">
-
+        
             <div class="section-heading">
                 <div>
                     <span class="section-tag">DATABASE</span>
@@ -132,55 +133,34 @@
                         Consulte les valeurs des fruits les plus populaires.
                     </p>
                 </div>
-
+        
                 <a href="#values" class="view-all" data-i18n="view-all">
                     Voir tout →
                 </a>
             </div>
-
-            <div class="fruit-grid">
-
-                <article class="fruit-card">
-                    <div class="fruit-image">🐉</div>
-                    <h3>Dragon</h3>
-                    <span class="rarity mythical">Mythical</span>
-                    <div class="fruit-value">
-                        <span>Value</span>
-                        <strong>--</strong>
-                    </div>
-                </article>
-
-                <article class="fruit-card">
-                    <div class="fruit-image">🍯</div>
-                    <h3>Kitsune</h3>
-                    <span class="rarity mythical">Mythical</span>
-                    <div class="fruit-value">
-                        <span>Value</span>
-                        <strong>--</strong>
-                    </div>
-                </article>
-
-                <article class="fruit-card">
-                    <div class="fruit-image">🦣</div>
-                    <h3>Mammoth</h3>
-                    <span class="rarity mythical">Mythical</span>
-                    <div class="fruit-value">
-                        <span>Value</span>
-                        <strong>--</strong>
-                    </div>
-                </article>
-
-                <article class="fruit-card">
-                    <div class="fruit-image">🦴</div>
-                    <h3>T-Rex</h3>
-                    <span class="rarity mythical">Mythical</span>
-                    <div class="fruit-value">
-                        <span>Value</span>
-                        <strong>--</strong>
-                    </div>
-                </article>
-
+        
+            <div class="value-controls">
+                <span class="value-mode-label">Value Type</span>
+        
+                <div class="value-mode-switch" id="valueModeSwitch">
+                    <button class="mode-btn active" data-mode="physical">
+                        Physical
+                    </button>
+        
+                    <button class="mode-btn" data-mode="perm">
+                        Permanent
+                    </button>
+                </div>
             </div>
+        
+            <div class="fruit-grid" id="fruitGrid">
+        
+                <div class="values-loading">
+                    Chargement des valeurs...
+                </div>
+        
+            </div>
+        
         </section>
 
         <!-- TRADING -->
