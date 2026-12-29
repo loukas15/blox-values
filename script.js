@@ -1,5 +1,19 @@
 
 // ==========================================
+// SUPABASE CONFIGURATION
+// ==========================================
+
+const SUPABASE_URL = "https://gmluauabowywwsgzlayu.supabase.co";
+const SUPABASE_KEY = "sb_publishable_z-pzPqcBOz_vJYf81e7MgQ__YHB_2XY";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+console.log("Supabase connected!");
+
+// ==========================================
 // BLOX VALUES - MAIN JAVASCRIPT
 // ==========================================
 
