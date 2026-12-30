@@ -976,9 +976,10 @@ footer .disclaimer {
 
 .fruit-demand-fill {
     height: 100%;
-    background: linear-gradient(90deg, #8050ee, #b18aff);
-    border-radius: 10px;
-    transition: width 0.3s ease;
+    width: 0%;
+    border-radius: 20px;
+    background: #ff4545;
+    transition: width 0.5s ease, background 0.5s ease;
 }
 
 .fruit-trend {
