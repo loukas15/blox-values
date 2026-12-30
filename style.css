@@ -1018,3 +1018,27 @@ footer .disclaimer {
     color: #c6a0ff;
     background: #9565ff20;
 }
+
+/* DEMAND - DYNAMIC RED TO GREEN */
+
+.fruit-demand-bar {
+    width: 100%;
+    height: 6px;
+    overflow: hidden;
+    background: #252a3b;
+    border-radius: 20px;
+}
+
+.fruit-demand-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 20px;
+    background: linear-gradient(
+        90deg,
+        #ff4545 0%,
+        #ff9f43 45%,
+        #ffe45c 65%,
+        #39d99a 100%
+    );
+    transition: width 0.5s ease;
+}
