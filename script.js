@@ -371,12 +371,16 @@ function createFruitCard(fruit) {
 
     const demandScore = getDemandScore(fruit.demand);
 
-    demandValue.textContent = `${demandScore}/10`;
-    demandFill.style.width = `${demandScore * 10}%`;
-
-    demandHeader.append(demandLabel, demandValue);
-    demandBar.appendChild(demandFill);
-    demandContainer.append(demandHeader, demandBar);
+   demandValue.textContent = `${demandScore}/10`;
+   demandFill.style.width = `${demandScore * 10}%`;
+   
+   if (demandScore <= 3) {
+       demandFill.style.background = "#ff4545";
+   } else if (demandScore <= 6) {
+       demandFill.style.background = "#ffe45c";
+   } else {
+       demandFill.style.background = "#39d99a";
+   }
 
     const trendContainer = document.createElement("div");
     trendContainer.className = "fruit-stat";
