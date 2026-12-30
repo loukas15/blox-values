@@ -1,3 +1,4 @@
+
 /* ==========================================
    BLOX VALUES - SUPABASE + AUTH + ADMIN
 ========================================== */
@@ -5,8 +6,6 @@
 // 1. SUPABASE
 
 const SUPABASE_URL = "https://gmluauabowywwsgzlayu.supabase.co";
-
-// Garde ici ta clé Publishable Supabase (jamais la clé Secret).
 const SUPABASE_KEY = "sb_publishable_z-pzPqcBOz_vJYf81e7MgQ__YHB_2XY";
 
 const supabaseClient = window.supabase.createClient(
@@ -47,7 +46,9 @@ const translations = {
         "no-fruits": "Aucun fruit disponible pour le moment.",
         "load-error": "Impossible de charger les valeurs. Réessaie plus tard.",
         "trading-value": "Trading Value",
-        "beli-value": "Beli"
+        "beli-value": "Beli",
+        "demand": "Demand",
+        "trend": "Trend"
     },
     en: {
         "nav-home": "Home",
@@ -77,7 +78,9 @@ const translations = {
         "no-fruits": "No fruits available yet.",
         "load-error": "Unable to load values. Please try again later.",
         "trading-value": "Trading Value",
-        "beli-value": "Beli"
+        "beli-value": "Beli",
+        "demand": "Demand",
+        "trend": "Trend"
     }
 };
 
@@ -95,6 +98,7 @@ function changeLanguage() {
     });
 
     const languageButton = document.getElementById("languageBtn");
+
     if (languageButton) {
         languageButton.textContent =
             currentLanguage === "fr" ? "FR / EN" : "EN / FR";
@@ -110,6 +114,16 @@ let currentUser = null;
 let isAdmin = false;
 
 const fruitModes = {};
+
+const trendOptions = [
+    "Rising",
+    "Doing Well",
+    "Stable",
+    "Fluctuating",
+    "Unstable",
+    "Declining",
+    "Overpaid"
+];
 
 const fruitEmojis = {
     dragon: "🐉",
@@ -170,12 +184,15 @@ function formatValue(value) {
     if (number >= 1e12) {
         return (number / 1e12).toFixed(2).replace(/\.?0+$/, "") + "T";
     }
+
     if (number >= 1e9) {
         return (number / 1e9).toFixed(2).replace(/\.?0+$/, "") + "B";
     }
+
     if (number >= 1e6) {
         return (number / 1e6).toFixed(2).replace(/\.?0+$/, "") + "M";
     }
+
     if (number >= 1e3) {
         return (number / 1e3).toFixed(2).replace(/\.?0+$/, "") + "K";
     }
@@ -208,6 +225,56 @@ function getFruitMode(fruit) {
     return fruitModes[key];
 }
 
+// DEMAND
+
+function getDemandScore(demand) {
+    if (demand === null || demand === undefined || demand === "") {
+        return 0;
+    }
+
+    const match = String(demand).match(/\d+(\.\d+)?/);
+
+    if (!match) return 0;
+
+    return Math.max(0, Math.min(10, Number(match[0])));
+}
+
+// TREND
+
+function getTrendClass(trend) {
+    const value = String(trend || "Stable")
+        .toLowerCase()
+        .replace(/\s+/g, "-");
+
+    const allowed = [
+        "rising",
+        "doing-well",
+        "stable",
+        "fluctuating",
+        "unstable",
+        "declining",
+        "overpaid"
+    ];
+
+    return allowed.includes(value) ? "trend-" + value : "trend-stable";
+}
+
+function getTrendLabel(trend) {
+    const value = String(trend || "Stable").trim();
+
+    return trendOptions.includes(value) ? value : "Stable";
+}
+
+// BELI PURCHASE PRICE
+
+function getPurchasePrice(fruit) {
+    const purchasePrice = Number(fruit.purchase_price) || 0;
+
+    if (purchasePrice > 0) return purchasePrice;
+
+    return Number(fruit.physical_beli) || 0;
+}
+
 // 4. FRUIT CARDS
 
 function createFruitCard(fruit) {
@@ -222,15 +289,18 @@ function createFruitCard(fruit) {
 
     if (fruit.image_url) {
         const image = document.createElement("img");
+
         image.src = fruit.image_url;
         image.alt = fruit.name || "Fruit";
         image.loading = "lazy";
 
         image.onerror = () => {
             image.remove();
+
             const fallback = document.createElement("span");
             fallback.className = "fruit-fallback";
             fallback.textContent = getFruitEmoji(fruit.name);
+
             imageContainer.appendChild(fallback);
         };
 
@@ -239,6 +309,7 @@ function createFruitCard(fruit) {
         const fallback = document.createElement("span");
         fallback.className = "fruit-fallback";
         fallback.textContent = getFruitEmoji(fruit.name);
+
         imageContainer.appendChild(fallback);
     }
 
@@ -274,6 +345,53 @@ function createFruitCard(fruit) {
     const beliValue = document.createElement("small");
     beliValue.className = "fruit-beli";
 
+    // DEMAND ET TREND
+
+    const details = document.createElement("div");
+    details.className = "fruit-details";
+
+    const demandContainer = document.createElement("div");
+    demandContainer.className = "fruit-demand";
+
+    const demandHeader = document.createElement("div");
+    demandHeader.className = "fruit-stat";
+
+    const demandLabel = document.createElement("span");
+    demandLabel.className = "fruit-stat-label";
+    demandLabel.textContent = translate("demand");
+
+    const demandValue = document.createElement("strong");
+    demandValue.className = "fruit-demand-value";
+
+    const demandBar = document.createElement("div");
+    demandBar.className = "fruit-demand-bar";
+
+    const demandFill = document.createElement("div");
+    demandFill.className = "fruit-demand-fill";
+
+    const demandScore = getDemandScore(fruit.demand);
+
+    demandValue.textContent = `${demandScore}/10`;
+    demandFill.style.width = `${demandScore * 10}%`;
+
+    demandHeader.append(demandLabel, demandValue);
+    demandBar.appendChild(demandFill);
+    demandContainer.append(demandHeader, demandBar);
+
+    const trendContainer = document.createElement("div");
+    trendContainer.className = "fruit-stat";
+
+    const trendLabel = document.createElement("span");
+    trendLabel.className = "fruit-stat-label";
+    trendLabel.textContent = translate("trend");
+
+    const trendBadge = document.createElement("span");
+    trendBadge.className = "fruit-trend " + getTrendClass(fruit.trend);
+    trendBadge.textContent = getTrendLabel(fruit.trend);
+
+    trendContainer.append(trendLabel, trendBadge);
+    details.append(demandContainer, trendContainer);
+
     function updateCardValues(selectedMode) {
         const permanent = selectedMode === "perm";
 
@@ -281,18 +399,15 @@ function createFruitCard(fruit) {
             ? fruit.perm_value
             : fruit.physical_value;
 
-        const beliNumber = permanent
-            ? fruit.perm_beli
-            : fruit.physical_beli;
-
         tradingValue.textContent = formatValue(tradingNumber);
 
-        // Le Beli utilise exactement le même mode que la Trading Value.
+        // Le prix d'achat Beli est le même pour les deux modes.
         beliValue.textContent =
-            translate("beli-value") + ": " + formatValue(beliNumber);
+            translate("beli-value") + ": " + formatValue(getPurchasePrice(fruit));
 
         physicalButton.classList.toggle("active", !permanent);
         permanentButton.classList.toggle("active", permanent);
+
         physicalButton.setAttribute("aria-pressed", String(!permanent));
         permanentButton.setAttribute("aria-pressed", String(permanent));
     }
@@ -309,7 +424,15 @@ function createFruitCard(fruit) {
 
     modeSwitch.append(physicalButton, permanentButton);
     valueContainer.append(valueLabel, tradingValue, beliValue);
-    card.append(imageContainer, name, rarity, modeSwitch, valueContainer);
+
+    card.append(
+        imageContainer,
+        name,
+        rarity,
+        modeSwitch,
+        valueContainer,
+        details
+    );
 
     updateCardValues(mode);
 
@@ -324,7 +447,7 @@ function sortFruitsByPurchasePrice(fruitList) {
 
     sorted.forEach(fruit => {
         const rarity = String(fruit.rarity || "Common");
-        const price = Number(fruit.purchase_price) || 0;
+        const price = getPurchasePrice(fruit);
 
         rarityMaxPrices[rarity] = Math.max(
             rarityMaxPrices[rarity] ?? 0,
@@ -341,8 +464,8 @@ function sortFruitsByPurchasePrice(fruitList) {
 
         if (maxA !== maxB) return maxB - maxA;
 
-        const priceA = Number(a.purchase_price) || 0;
-        const priceB = Number(b.purchase_price) || 0;
+        const priceA = getPurchasePrice(a);
+        const priceB = getPurchasePrice(b);
 
         if (priceA !== priceB) return priceB - priceA;
 
@@ -371,7 +494,10 @@ function renderFruits() {
     });
 
     const fruitCount = document.getElementById("fruitCount");
-    if (fruitCount) fruitCount.textContent = fruits.length;
+
+    if (fruitCount) {
+        fruitCount.textContent = fruits.length;
+    }
 }
 
 // 6. LOAD FRUITS
@@ -381,9 +507,11 @@ async function loadFruits() {
 
     if (grid) {
         grid.innerHTML = "";
+
         const loading = document.createElement("div");
         loading.className = "values-loading";
         loading.textContent = translate("loading");
+
         grid.appendChild(loading);
     }
 
@@ -396,16 +524,21 @@ async function loadFruits() {
 
         if (grid) {
             grid.innerHTML = "";
+
             const message = document.createElement("div");
             message.className = "values-loading";
             message.textContent = translate("load-error");
+
             grid.appendChild(message);
         }
+
         return;
     }
 
     fruits = data || [];
+
     renderFruits();
+
     console.log("Fruits loaded:", fruits.length);
 }
 
@@ -462,7 +595,8 @@ function createAuthModal() {
 
     document.body.appendChild(authModal);
 
-    document.getElementById("closeAuth").addEventListener("click", closeAuthModal);
+    document.getElementById("closeAuth")
+        .addEventListener("click", closeAuthModal);
 
     authModal.addEventListener("click", event => {
         if (event.target === authModal) closeAuthModal();
@@ -473,7 +607,8 @@ function createAuthModal() {
         updateAuthModal();
     });
 
-    document.getElementById("authForm").addEventListener("submit", handleAuth);
+    document.getElementById("authForm")
+        .addEventListener("submit", handleAuth);
 }
 
 function openAuthModal(mode) {
@@ -484,6 +619,7 @@ function openAuthModal(mode) {
 
 function closeAuthModal() {
     authModal.classList.remove("open");
+
     document.getElementById("authStatus").textContent = "";
     document.getElementById("authForm").reset();
 }
@@ -525,6 +661,7 @@ async function handleAuth(event) {
     const email = document.getElementById("authEmail").value.trim();
     const password = document.getElementById("authPassword").value;
     const username = document.getElementById("authUsername").value.trim();
+
     const status = document.getElementById("authStatus");
     const submit = document.getElementById("authSubmit");
 
@@ -565,7 +702,9 @@ async function handleAuth(event) {
             if (error) throw error;
 
             status.textContent = "Connexion réussie !";
+
             await refreshAccount(data.user);
+
             setTimeout(closeAuthModal, 800);
         }
     } catch (error) {
@@ -592,7 +731,10 @@ function updateAccountButtons(user) {
 
         loginButton.onclick = async () => {
             const { error } = await supabaseClient.auth.signOut();
-            if (error) alert(error.message);
+
+            if (error) {
+                alert(error.message);
+            }
         };
     } else {
         loginButton.textContent = translate("login");
@@ -611,7 +753,10 @@ async function refreshAccount(user) {
     updateAccountButtons(currentUser);
 
     const adminButton = document.getElementById("adminBtn");
-    if (adminButton) adminButton.hidden = true;
+
+    if (adminButton) {
+        adminButton.hidden = true;
+    }
 
     if (!currentUser) return;
 
@@ -657,6 +802,7 @@ function createAdminModal() {
                 <select id="adminFruitSelect" class="form-field">
                     <option value="">Choisir un fruit à modifier...</option>
                 </select>
+
                 <button class="action-btn secondary" id="newFruitBtn" type="button">
                     + Nouveau
                 </button>
@@ -685,7 +831,7 @@ function createAdminModal() {
                     </div>
 
                     <div class="form-field">
-                        <label for="adminPurchase">Prix d'achat</label>
+                        <label for="adminPurchase">Prix d'achat Beli</label>
                         <input id="adminPurchase" type="number" min="0" step="1" value="0">
                     </div>
 
@@ -693,33 +839,41 @@ function createAdminModal() {
                         <label for="adminDemand">Demand</label>
                         <input id="adminDemand" type="text" maxlength="40" placeholder="Ex : 8/10">
                     </div>
+
+                    <div class="form-field">
+                        <label for="adminTrend">Trend</label>
+                        <select id="adminTrend">
+                            <option value="Rising">Rising</option>
+                            <option value="Doing Well">Doing Well</option>
+                            <option value="Stable" selected>Stable</option>
+                            <option value="Fluctuating">Fluctuating</option>
+                            <option value="Unstable">Unstable</option>
+                            <option value="Declining">Declining</option>
+                            <option value="Overpaid">Overpaid</option>
+                        </select>
+                    </div>
                 </div>
 
                 <h3 class="admin-section-title">Valeurs Physical</h3>
+
                 <div class="form-grid">
                     <div class="form-field">
                         <label for="adminPhysicalValue">Trading Value</label>
                         <input id="adminPhysicalValue" type="number" min="0" step="1" value="0">
                     </div>
-                    <div class="form-field">
-                        <label for="adminPhysicalBeli">Beli</label>
-                        <input id="adminPhysicalBeli" type="number" min="0" step="1" value="0">
-                    </div>
                 </div>
 
                 <h3 class="admin-section-title">Valeurs Permanent</h3>
+
                 <div class="form-grid">
                     <div class="form-field">
                         <label for="adminPermValue">Trading Value</label>
                         <input id="adminPermValue" type="number" min="0" step="1" value="0">
                     </div>
-                    <div class="form-field">
-                        <label for="adminPermBeli">Beli</label>
-                        <input id="adminPermBeli" type="number" min="0" step="1" value="0">
-                    </div>
                 </div>
 
                 <h3 class="admin-section-title">Image et description</h3>
+
                 <div class="form-field">
                     <label for="adminImage">URL de l'image</label>
                     <input id="adminImage" type="url" placeholder="https://...">
@@ -734,9 +888,11 @@ function createAdminModal() {
                     <button class="action-btn" id="saveFruitBtn" type="submit">
                         Enregistrer
                     </button>
+
                     <button class="action-btn danger" id="deleteFruitBtn" type="button" hidden>
                         Supprimer
                     </button>
+
                     <button class="action-btn secondary" id="resetFruitBtn" type="button">
                         Réinitialiser
                     </button>
@@ -749,17 +905,25 @@ function createAdminModal() {
 
     document.body.appendChild(adminModal);
 
-    document.getElementById("closeAdmin").addEventListener("click", closeAdminModal);
+    document.getElementById("closeAdmin")
+        .addEventListener("click", closeAdminModal);
 
     adminModal.addEventListener("click", event => {
         if (event.target === adminModal) closeAdminModal();
     });
 
-    document.getElementById("newFruitBtn").addEventListener("click", resetAdminForm);
-    document.getElementById("resetFruitBtn").addEventListener("click", resetAdminForm);
+    document.getElementById("newFruitBtn")
+        .addEventListener("click", resetAdminForm);
+
+    document.getElementById("resetFruitBtn")
+        .addEventListener("click", resetAdminForm);
+
     document.getElementById("adminFruitSelect").addEventListener("change", event => {
         if (event.target.value) {
-            const fruit = fruits.find(item => String(item.id) === event.target.value);
+            const fruit = fruits.find(
+                item => String(item.id) === event.target.value
+            );
+
             if (fruit) fillAdminForm(fruit);
         }
     });
@@ -779,6 +943,7 @@ function openAdminModal() {
 
     refreshAdminFruitList();
     resetAdminForm();
+
     adminModal.classList.add("open");
 }
 
@@ -795,14 +960,16 @@ function refreshAdminFruitList() {
     const defaultOption = document.createElement("option");
     defaultOption.value = "";
     defaultOption.textContent = "Choisir un fruit à modifier...";
-    select.appendChild(defaultOption);
 
+    select.appendChild(defaultOption);
     list.replaceChildren();
 
     sortFruitsByPurchasePrice(fruits).forEach(fruit => {
         const option = document.createElement("option");
+
         option.value = fruit.id;
         option.textContent = fruit.name;
+
         select.appendChild(option);
 
         const row = document.createElement("div");
@@ -814,6 +981,7 @@ function refreshAdminFruitList() {
         const edit = document.createElement("button");
         edit.type = "button";
         edit.textContent = "Modifier";
+
         edit.addEventListener("click", () => fillAdminForm(fruit));
 
         row.append(label, edit);
@@ -822,7 +990,11 @@ function refreshAdminFruitList() {
 }
 
 function setAdminField(id, value) {
-    document.getElementById(id).value =
+    const field = document.getElementById(id);
+
+    if (!field) return;
+
+    field.value =
         value === null || value === undefined ? "" : value;
 }
 
@@ -833,10 +1005,9 @@ function resetAdminForm() {
 
     setAdminField("adminPurchase", 0);
     setAdminField("adminDemand", "");
+    setAdminField("adminTrend", "Stable");
     setAdminField("adminPhysicalValue", 0);
-    setAdminField("adminPhysicalBeli", 0);
     setAdminField("adminPermValue", 0);
-    setAdminField("adminPermBeli", 0);
 
     document.getElementById("deleteFruitBtn").hidden = true;
     document.getElementById("adminFruitSelect").value = "";
@@ -849,19 +1020,20 @@ function fillAdminForm(fruit) {
 
     setAdminField("adminName", fruit.name);
     setAdminField("adminRarity", fruit.rarity || "Common");
-    setAdminField("adminPurchase", fruit.purchase_price);
+    setAdminField("adminPurchase", getPurchasePrice(fruit));
     setAdminField("adminDemand", fruit.demand);
+    setAdminField("adminTrend", getTrendLabel(fruit.trend));
     setAdminField("adminPhysicalValue", fruit.physical_value);
-    setAdminField("adminPhysicalBeli", fruit.physical_beli);
     setAdminField("adminPermValue", fruit.perm_value);
-    setAdminField("adminPermBeli", fruit.perm_beli);
     setAdminField("adminImage", fruit.image_url);
     setAdminField("adminDescription", fruit.description);
 
     document.getElementById("adminFruitSelect").value = String(fruit.id);
     document.getElementById("deleteFruitBtn").hidden = false;
     document.getElementById("adminStatus").textContent = "";
-    document.getElementById("saveFruitBtn").textContent = "Enregistrer les modifications";
+
+    document.getElementById("saveFruitBtn").textContent =
+        "Enregistrer les modifications";
 
     document.getElementById("adminFruitForm").scrollIntoView({
         behavior: "smooth",
@@ -874,7 +1046,9 @@ function readNumberField(id) {
     const number = Number(value || 0);
 
     if (!Number.isSafeInteger(number) || number < 0) {
-        throw new Error("Les valeurs numériques doivent être des nombres entiers positifs.");
+        throw new Error(
+            "Les valeurs numériques doivent être des nombres entiers positifs."
+        );
     }
 
     return number;
@@ -897,23 +1071,34 @@ async function saveFruit(event) {
     try {
         const name = document.getElementById("adminName").value.trim();
 
-        if (!name) throw new Error("Le nom du fruit est obligatoire.");
+        if (!name) {
+            throw new Error("Le nom du fruit est obligatoire.");
+        }
 
         const imageUrl = document.getElementById("adminImage").value.trim();
 
         if (imageUrl && !/^https?:\/\//i.test(imageUrl)) {
-            throw new Error("L'URL de l'image doit commencer par https:// ou http://.");
+            throw new Error(
+                "L'URL de l'image doit commencer par https:// ou http://."
+            );
         }
+
+        const beliPrice = readNumberField("adminPurchase");
 
         const fruitData = {
             name,
             rarity: document.getElementById("adminRarity").value,
-            purchase_price: readNumberField("adminPurchase"),
+            purchase_price: beliPrice,
             demand: document.getElementById("adminDemand").value.trim(),
+            trend: document.getElementById("adminTrend").value,
+
             physical_value: readNumberField("adminPhysicalValue"),
-            physical_beli: readNumberField("adminPhysicalBeli"),
             perm_value: readNumberField("adminPermValue"),
-            perm_beli: readNumberField("adminPermBeli"),
+
+            // Compatibilité avec les anciennes colonnes Supabase.
+            physical_beli: beliPrice,
+            perm_beli: beliPrice,
+
             image_url: imageUrl || null,
             description: document.getElementById("adminDescription").value.trim()
         };
@@ -931,20 +1116,21 @@ async function saveFruit(event) {
                 .insert(fruitData);
         }
 
-        if (result.error) throw result.error;
-
-        status.textContent = editingFruitId
-            ? "Fruit modifié avec succès !"
-            : "Fruit ajouté avec succès !";
+        if (result.error) {
+            throw result.error;
+        }
 
         await loadFruits();
+
         refreshAdminFruitList();
         resetAdminForm();
 
         status.textContent = "Enregistré avec succès !";
     } catch (error) {
         console.error("Admin save error:", error);
-        status.textContent = error.message || "Impossible d'enregistrer le fruit.";
+
+        status.textContent =
+            error.message || "Impossible d'enregistrer le fruit.";
     } finally {
         saveButton.disabled = false;
     }
@@ -953,7 +1139,10 @@ async function saveFruit(event) {
 async function deleteFruit() {
     if (!isAdmin || !editingFruitId) return;
 
-    const fruit = fruits.find(item => String(item.id) === String(editingFruitId));
+    const fruit = fruits.find(
+        item => String(item.id) === String(editingFruitId)
+    );
+
     if (!fruit) return;
 
     const confirmed = confirm(
@@ -977,13 +1166,16 @@ async function deleteFruit() {
         if (error) throw error;
 
         await loadFruits();
+
         refreshAdminFruitList();
         resetAdminForm();
 
         status.textContent = "Fruit supprimé.";
     } catch (error) {
         console.error("Admin delete error:", error);
-        status.textContent = error.message || "Impossible de supprimer le fruit.";
+
+        status.textContent =
+            error.message || "Impossible de supprimer le fruit.";
     } finally {
         deleteButton.disabled = false;
     }
@@ -993,6 +1185,7 @@ async function deleteFruit() {
 
 function toggleMobileMenu() {
     const navLinks = document.querySelector(".nav-links");
+
     if (!navLinks) return;
 
     navLinks.classList.toggle("mobile-open");
@@ -1000,7 +1193,8 @@ function toggleMobileMenu() {
 
 document.querySelectorAll(".nav-links a").forEach(link => {
     link.addEventListener("click", () => {
-        document.querySelector(".nav-links")?.classList.remove("mobile-open");
+        document.querySelector(".nav-links")
+            ?.classList.remove("mobile-open");
     });
 });
 
@@ -1028,7 +1222,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     await refreshAccount(data?.session?.user || null);
 
     supabaseClient.auth.onAuthStateChange((_event, session) => {
-        // Évite de bloquer le callback d'authentification.
         setTimeout(() => {
             refreshAccount(session?.user || null);
         }, 0);
