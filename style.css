@@ -939,3 +939,82 @@ footer .disclaimer {
     .form-grid { grid-template-columns: 1fr; }
     .modal-panel { padding: 23px 18px; }
 }
+/* DEMAND & TREND */
+
+.fruit-details {
+    display: grid;
+    gap: 11px;
+    margin-top: 15px;
+}
+
+.fruit-stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.fruit-stat-label {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.fruit-demand-value {
+    color: white;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.fruit-demand-bar {
+    width: 100%;
+    height: 5px;
+    overflow: hidden;
+    background: #252a3b;
+    border-radius: 10px;
+}
+
+.fruit-demand-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #8050ee, #b18aff);
+    border-radius: 10px;
+    transition: width 0.3s ease;
+}
+
+.fruit-trend {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 9px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.trend-rising,
+.trend-doing-well {
+    color: #39d99a;
+    background: #39d99a18;
+}
+
+.trend-stable {
+    color: #70c5ff;
+    background: #299ee020;
+}
+
+.trend-fluctuating {
+    color: #ffd477;
+    background: #d99a2020;
+}
+
+.trend-unstable,
+.trend-declining {
+    color: #ff777f;
+    background: #ff555518;
+}
+
+.trend-overpaid {
+    color: #c6a0ff;
+    background: #9565ff20;
+}
